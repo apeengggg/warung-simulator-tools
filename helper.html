@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Warung Life Helper</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --orange: #f97316;
+    --teal: #14b8a6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 14px; min-height: 100vh; }
+
+  .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header h1 { font-size: 16px; font-weight: 700; }
+  .clock { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--green); }
+  .day-label { font-size: 11px; color: var(--muted); text-align: right; }
+
+  .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 10px 16px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); flex-shrink: 0; }
+  .tab.active { color: var(--text); border-bottom-color: var(--green); }
+
+  .page { display: none; padding: 12px; gap: 10px; flex-direction: column; }
+  .page.active { display: flex; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .card-title span { font-size: 15px; }
+
+  .alert { border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; display: flex; align-items: flex-start; gap: 8px; }
+  .alert.green { background: #14532d44; border: 1px solid #22c55e55; color: var(--green); }
+  .alert.yellow { background: #78350f44; border: 1px solid #f59e0b55; color: var(--yellow); }
+  .alert.red { background: #7f1d1d44; border: 1px solid #ef444455; color: var(--red); }
+  .alert.purple { background: #4c1d9544; border: 1px solid #a855f755; color: var(--purple); }
+  .alert.blue { background: #1e3a5f44; border: 1px solid #3b82f655; color: var(--blue); }
+  .alert-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* Energy bar */
+  .energy-wrap { margin: 8px 0; }
+  .energy-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+  .energy-val { font-weight: 700; font-size: 16px; }
+  .bar-track { height: 10px; background: #2a2d3a; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+  .bar-green { background: linear-gradient(90deg, #16a34a, #22c55e); }
+  .bar-yellow { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .bar-red { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .btn { padding: 8px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; flex: 1; min-width: 80px; }
+  .btn-green { background: #16a34a; color: white; }
+  .btn-red { background: #b91c1c; color: white; }
+  .btn-blue { background: #1d4ed8; color: white; }
+  .btn-gray { background: var(--border); color: var(--muted); }
+  .btn:active { opacity: 0.8; }
+
+  /* Fish table */
+  .fish-grid { display: grid; grid-template-columns: 1fr auto auto; gap: 1px; background: var(--border); border-radius: 8px; overflow: hidden; font-size: 12px; }
+  .fish-grid > div { background: var(--card); padding: 6px 8px; }
+  .fish-grid .hd { background: #252835; font-weight: 700; color: var(--muted); font-size: 11px; }
+  .fish-name { font-weight: 600; }
+  .fish-price { color: var(--yellow); text-align: right; font-variant-numeric: tabular-nums; }
+  .fish-prob { color: var(--muted); text-align: right; }
+  .fish-legend { background: #2d1f4a !important; }
+  .fish-legend .fish-name { color: var(--purple); }
+  .fish-legend .fish-price { color: var(--purple); }
+  .fish-timed { background: #1f2a3a !important; }
+  .fish-timed .fish-name { color: var(--blue); }
+
+  /* Throws estimator */
+  .throws-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .throws-input { background: #252835; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 16px; font-weight: 700; text-align: center; width: 60px; padding: 6px; }
+  .throws-info { flex: 1; }
+  .throws-info .big { font-size: 18px; font-weight: 800; color: var(--green); }
+  .throws-info .small { font-size: 11px; color: var(--muted); }
+
+  /* Kebun */
+  .tree-item { display: flex; align-items: center; gap:10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .tree-item:last-child { border-bottom: none; }
+  .tree-emoji { font-size: 24px; width: 36px; text-align: center; flex-shrink: 0; }
+  .tree-info { flex: 1; }
+  .tree-name { font-weight: 700; font-size: 14px; }
+  .tree-status { font-size: 12px; margin-top: 2px; }
+  .tree-action { flex-shrink: 0; }
+  .badge { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .badge-green { background: #14532d; color: var(--green); }
+  .badge-yellow { background: #78350f55; color: var(--yellow); }
+  .badge-muted { background: var(--border); color: var(--muted); }
+
+  /* Kerja */
+  .job-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .job-item:last-child { border-bottom: none; }
+  .job-check { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 14px; transition: all 0.2s; }
+  .job-check.done { background: var(--green); border-color: var(--green); }
+  .job-info { flex: 1; }
+  .job-name { font-weight: 600; font-size: 14px; }
+  .job-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .job-pay { font-size: 13px; font-weight: 700; color: var(--yellow); }
+  .job-time { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--border); color: var(--muted); flex-shrink: 0; }
+  .job-time.active-now { background: #14532d55; color: var(--green); }
+  .job-time.passed { text-decoration: line-through; opacity: 0.5; }
+
+  /* Ojol */
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { background: #252835; border-radius: 8px; padding: 10px; text-align: center; }
+  .stat-box .num { font-size: 22px; font-weight: 800; color: var(--green); }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Summary */
+  .income-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .income-row:last-child { border-bottom: none; }
+  .income-src { font-size: 13px; color: var(--muted); }
+  .income-val { font-weight: 700; font-size: 14px; color: var(--green); }
+  .income-total { background: #14532d44; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .income-total .lbl { font-weight: 700; color: var(--text); }
+  .income-total .val { font-size: 20px; font-weight: 800; color: var(--green); }
+
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 4px 0 6px; }
+
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid; }
+  .chip-active { border-color: var(--green); color: var(--green); background: #14532d33; }
+  .chip-warn { border-color: var(--yellow); color: var(--yellow); background: #78350f33; }
+  .chip-off { border-color: var(--border); color: var(--muted); }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+  .toggle-label { font-size: 14px; }
+  .toggle { width: 44px; height: 24px; background: var(--border); border-radius: 99px; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle.on { background: var(--green); }
+  .toggle::after { content: ''; position: absolute; width: 18px; height: 18px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s; }
+  .toggle.on::after { left: 23px; }
+
+  .day-selector { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .day-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .day-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+
+  #mustika-countdown { font-variant-numeric: tabular-nums; }
+  .pulse { animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.6 } }
+
+  /* Warung tab */
+  .decision-card { border-radius: 10px; padding: 12px; margin-top: 6px; }
+  .decision-green { background: #14532d44; border: 1px solid #22c55e55; }
+  .decision-yellow { background: #78350f44; border: 1px solid #f59e0b55; }
+  .decision-red { background: #7f1d1d44; border: 1px solid #ef444455; }
+  .select-custom { width: 100%; background: #252835; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 8px 10px; margin-bottom: 10px; -webkit-appearance: none; }
+  .input-rp { background: #252835; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 8px 10px; }
+  .input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .risk-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .risk-row:last-child { border-bottom: none; }
+  .risk-pct { font-weight: 800; font-size: 16px; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🏪 Warung Life Helper</h1>
+    <div class="day-label" id="day-label">Memuat...</div>
+  </div>
+  <div>
+    <div class="clock" id="clock">00:00</div>
+    <div class="day-label" id="day-name"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="home">🏠 Home</div>
+  <div class="tab" data-tab="otomatis">🤖 Otomatis</div>
+  <div class="tab" data-tab="warung">🏪 Warung</div>
+  <div class="tab" data-tab="mancing">🎣 Mancing</div>
+  <div class="tab" data-tab="kebun">🌳 Kebun</div>
+  <div class="tab" data-tab="kerja">💼 Kerja</div>
+  <div class="tab" data-tab="ojol">🛵 Ojol</div>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div id="home-alerts"></div>
+
+  <div class="card">
+    <div class="card-title"><span>⚡</span> Prioritas Sekarang</div>
+    <div id="priority-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📊</span> Estimasi Pendapatan Hari Ini</div>
+    <div id="income-summary"></div>
+  </div>
+</div>
+
+<!-- OTOMATIS (OCR + Macro) -->
+<div class="page" id="page-otomatis">
+
+  <div class="card" id="otomatis-intro">
+    <div class="card-title"><span>🤖</span> Otomatisasi: OCR + Auto-Tap</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.5">
+      Alur: (1) Aktifkan Accessibility + Overlay + Screen Capture. (2) Buka game, lalu "Tangkap Layar" untuk baca teks di layar game. (3) Simpan pola teks sebagai "template" + aksi apa yang harus dilakukan. (4) Nanti saat teks itu muncul lagi, app bisa otomatis trigger aksi.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🔐</span> Izin yang Dibutuhkan</div>
+    <div id="perm-list"></div>
+    <div class="btn-row">
+      <button class="btn btn-blue" onclick="if(window.Android)Android.openAccessibility()">Buka Accessibility</button>
+      <button class="btn btn-blue" onclick="if(window.Android)Android.requestOverlayPermission()">Izin Overlay</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="if(window.Android)Android.startOverlay()">▶️ Mulai Overlay</button>
+      <button class="btn btn-red" onclick="if(window.Android)Android.stopOverlay()">⏹ Stop Overlay</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📸</span> Tangkap Layar &amp; OCR</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Buka game Warung Life dulu (pastikan dialog/pesanan sedang muncul), lalu balik ke app ini dan tap tombol di bawah. Pertama kali akan ada izin "Record Screen" dari sistem, tap Allow.
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="captureNow()">📸 Tangkap &amp; OCR Sekarang</button>
+    </div>
+    <div id="ocr-result" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💾</span> Simpan sebagai Template</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Ambil 1-2 kata kunci khas dari hasil OCR di atas (misal "kopi susu", "hutang", "preman") → tempel di "Kata kunci". Pilih aksi yang mau dijalankan saat teks itu muncul lagi.
+    </div>
+    <input id="tpl-label" class="input-rp" style="width:100%;margin-bottom:8px" placeholder="Label (contoh: pesanan_kopi)">
+    <input id="tpl-keywords" class="input-rp" style="width:100%;margin-bottom:8px" placeholder="Kata kunci, pisah koma (contoh: kopi susu, Rp5.000)">
+    <select id="tpl-action" class="select-custom">
+      <option value="toast:Alert — template cocok!">🔔 Notifikasi saja</option>
+      <option value="macro:fish_cast">🎣 Lempar pancing (butuh posisi tap diset)</option>
+      <option value="macro:harvest_trees">🌳 Panen 4 pohon</option>
+      <option value="macro:serve">🏪 Layani pelanggan</option>
+    </select>
+    <input id="tpl-note" class="input-rp" style="width:100%;margin-bottom:8px" placeholder="Catatan (opsional)">
+    <button class="btn btn-green" style="width:100%" onclick="saveTemplate()">💾 Simpan Template</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🔁</span> Auto-Scanner (Background)</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Scanner tangkap layar tiap N detik, cocokkan dengan template, dan trigger aksi otomatis kalau cocok. Berjalan di background. Baterai drain ~15-25%/jam saat aktif.
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span style="font-size:13px;color:var(--muted)">Interval:</span>
+      <select id="scan-interval" class="select-custom" style="flex:none;width:120px;margin:0">
+        <option value="2000">2 detik (boros)</option>
+        <option value="3000" selected>3 detik</option>
+        <option value="5000">5 detik</option>
+        <option value="10000">10 detik</option>
+      </select>
+    </div>
+    <div id="scanner-status" style="margin-bottom:8px"></div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="startScanner()">▶️ Mulai Scan</button>
+      <button class="btn btn-red" onclick="stopScanner()">⏹ Stop Scan</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📋</span> Template Tersimpan</div>
+    <div id="tpl-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📍</span> Set Posisi Tap untuk Macro</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Macro butuh tahu dimana harus tap di layar game. Isi koordinat (X, Y piksel) manual. Untuk tahu koordinatnya: aktifkan "Pointer Location" di Developer Options Android, buka game, sentuh posisi tombol → catat X,Y.
+    </div>
+    <div id="macro-pos-list"></div>
+  </div>
+
+</div>
+
+<!-- WARUNG -->
+<div class="page" id="page-warung">
+
+  <div class="card">
+    <div class="card-title"><span>⚙️</span> Status Warung</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="font-size:13px;color:var(--muted);white-space:nowrap">Hari ke-</span>
+      <input id="warung-day" type="number" class="input-rp" style="width:70px" min="1" max="60" value="1" oninput="saveWarungDay()">
+      <span style="font-size:12px;color:var(--muted)">Mempengaruhi setoran preman &amp; risiko malam</span>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:4px">
+      <div class="toggle-row"><span class="toggle-label">🏧 QRIS</span><div class="toggle" id="toggle-qris" onclick="toggleUpgrade('qris')"></div></div>
+      <div class="toggle-row"><span class="toggle-label">📹 CCTV</span><div class="toggle" id="toggle-cctv" onclick="toggleUpgrade('cctv')"></div></div>
+      <div class="toggle-row"><span class="toggle-label">⚡ Genset</span><div class="toggle" id="toggle-genset" onclick="toggleUpgrade('genset')"></div></div>
+      <div class="toggle-row"><span class="toggle-label">🐱 Neo (kucing)</span><div class="toggle" id="toggle-neo" onclick="toggleUpgrade('neo')"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📒</span> Hutang — Kasih atau Tidak?</div>
+    <select id="hutang-pelanggan" class="select-custom" onchange="updateHutangDecision()">
+      <option value="">— Pilih tipe pelanggan —</option>
+      <option value="pak_rt">Pak RT</option>
+      <option value="giska">Mba Giska</option>
+      <option value="ibu_rumah_tangga">Ibu rumah tangga</option>
+      <option value="nenek">Nenek</option>
+      <option value="kantoran">Pekerja kantoran</option>
+      <option value="santri">Santri</option>
+      <option value="tukang">Tukang bangunan</option>
+      <option value="petani">Petani</option>
+      <option value="ojek">Ojek online</option>
+      <option value="pelajar">Pelajar SMA</option>
+      <option value="siswi">Siswi SMP</option>
+      <option value="anak">Anak kecil</option>
+    </select>
+    <div class="input-row">
+      <span style="font-size:13px;color:var(--muted);white-space:nowrap">Nominal Rp</span>
+      <input id="hutang-nominal" type="number" class="input-rp" style="flex:1" placeholder="misal 10000" min="0" oninput="updateHutangDecision()">
+    </div>
+    <div id="hutang-result"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💳</span> Pembayaran &amp; Risiko Uang Palsu</div>
+    <div id="payment-info"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>⚡</span> Kejadian di Warung</div>
+    <div id="events-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🌙</span> Risiko Malam Ini</div>
+    <div id="night-risks"></div>
+  </div>
+
+</div>
+
+<!-- MANCING -->
+<div class="page" id="page-mancing">
+  <div id="mancing-status-alert"></div>
+
+  <div class="card">
+    <div class="card-title"><span>⚡</span> Energi Mancing</div>
+    <div class="energy-wrap">
+      <div class="energy-label">
+        <span>Energi Tersisa</span>
+        <span class="energy-val" id="energy-pct">100%</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill bar-green" id="energy-bar" style="width:100%"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+        Sisa <span id="throws-left">20</span> lemparan · Tiap lempar -5% energi
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-blue" onclick="throwFish()">🎣 Lempar (−5%)</button>
+      <button class="btn btn-green" onclick="restoreEnergy(20)">+20% Makan</button>
+      <button class="btn btn-gray" onclick="resetEnergy()">Reset 100%</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💰</span> Estimasi Pendapatan</div>
+    <div class="throws-row">
+      <div>
+        <div style="font-size:11px;color:var(--muted)">Lemparan</div>
+        <input class="throws-input" type="number" id="throws-est" value="10" min="1" max="20" oninput="updateThrowEstimate()">
+      </div>
+      <div class="throws-info">
+        <div class="big" id="est-income">Rp18.850</div>
+        <div class="small">estimasi rata-rata</div>
+        <div class="small" id="est-energy">Butuh 50% energi</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px;">
+      * Rata-rata Rp1.885/lemparan · Batas jual ikan Rp300.000/hari
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🐟</span> Peluang Ikan</div>
+    <div id="fish-time-info" style="margin-bottom:8px;"></div>
+    <div class="fish-grid">
+      <div class="hd">Ikan</div><div class="hd" style="text-align:right">Harga</div><div class="hd" style="text-align:right">Peluang</div>
+      <div class="fish-name">Wader</div><div class="fish-price">Rp500</div><div class="fish-prob">51%</div>
+      <div class="fish-name">Mujair</div><div class="fish-price">Rp1.500</div><div class="fish-prob">27%</div>
+      <div class="fish-name">Nila</div><div class="fish-price">Rp2.000</div><div class="fish-prob">13.5%</div>
+      <div class="fish-name">Sepat</div><div class="fish-price">Rp700</div><div class="fish-prob">4%</div>
+      <div class="fish-name">Betok</div><div class="fish-price">Rp1.200</div><div class="fish-prob">3%</div>
+      <div class="fish-name">Lele</div><div class="fish-price">Rp2.100</div><div class="fish-prob">5.5%</div>
+      <div class="fish-name">Tawes</div><div class="fish-price">Rp2.500</div><div class="fish-prob">1.5%</div>
+      <div class="fish-name">Gabus</div><div class="fish-price">Rp3.500</div><div class="fish-prob">2.2%</div>
+      <div class="fish-name">Belut</div><div class="fish-price">Rp4.000</div><div class="fish-prob">0.6%</div>
+      <div class="fish-name">Baung</div><div class="fish-price">Rp7.000</div><div class="fish-prob">0.8%</div>
+      <div class="fish-name">Gurame</div><div class="fish-price">Rp7.500</div><div class="fish-prob">0.3%</div>
+      <div class="fish-name">🌟 Ikan Dewa</div><div class="fish-price" style="color:var(--yellow)">Rp100.000</div><div class="fish-prob" style="color:var(--yellow)">0.6%</div>
+      <div class="fish-name fish-timed" id="mustika-row" style="display:contents">
+        <div class="fish-timed fish-name">🟣 Mustika Naga</div>
+        <div class="fish-timed fish-price" style="color:var(--purple)">Rp250.000</div>
+        <div class="fish-timed fish-prob" style="color:var(--purple)">0.3%*</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;">* Mustika Naga: hanya 18:00–20:00, air jauh, max 1/hari. Jendela tangkap 0.2 detik — paling gesit!</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>⏰</span> Jam Mancing</div>
+    <div class="chip-row">
+      <div class="chip chip-off">05:00</div>
+      <div class="chip chip-active">Aktif 05:00–22:00</div>
+      <div class="chip chip-warn">🟣 18:00–20:00 Mustika</div>
+    </div>
+    <div style="margin-top:10px;" id="mustika-timer-box"></div>
+  </div>
+</div>
+
+<!-- KEBUN -->
+<div class="page" id="page-kebun">
+  <div class="card">
+    <div class="card-title"><span>🌳</span> Status Pohon</div>
+    <div id="tree-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>ℹ️</span> Info Petik</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;">
+      • Petik buah: <strong style="color:var(--text)">gratis energi</strong>, cukup 20 menit<br>
+      • Jam petik: <strong style="color:var(--text)">06:00–18:00</strong><br>
+      • Buah matang tidak busuk, tapi segera petik untuk mulai countdown berikutnya<br>
+      • Jual di Pasar via app Tas di HP
+    </div>
+  </div>
+</div>
+
+<!-- KERJA SAMPINGAN -->
+<div class="page" id="page-kerja">
+  <div id="jumat-banner"></div>
+
+  <div class="card">
+    <div class="card-title"><span>🌅</span> Kerja Pagi</div>
+    <div id="jobs-pagi"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🌙</span> Kerja Malam <span style="font-size:11px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0">19:00–21:30</span></div>
+    <div id="jobs-malam"></div>
+  </div>
+
+  <div class="card" id="jumat-card" style="display:none">
+    <div class="card-title"><span>🕌</span> Kerja Jumat Special</div>
+    <div id="jobs-jumat"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🔄</span> Reset Harian</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">Reset checklist kerja saat hari baru dimulai.</div>
+    <button class="btn btn-gray" onclick="resetJobs()" style="width:100%">Reset Kerja Hari Ini</button>
+  </div>
+</div>
+
+<!-- OJOL -->
+<div class="page" id="page-ojol">
+  <div id="ojol-status-alert"></div>
+
+  <div class="card">
+    <div class="card-title"><span>🛵</span> Status OjekKampung</div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="num" id="ojol-earnings">Rp0</div>
+        <div class="lbl">Pendapatan Malam Ini</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="ojol-orders">0</div>
+        <div class="lbl">Order Selesai</div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-green" onclick="addOjolOrder(false)">+ Order Normal</button>
+      <button class="btn btn-blue" onclick="addOjolOrder(true)">🌧️ + Order Hujan (+25%)</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gray" onclick="resetOjol()">Reset Malam Ini</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💡</span> Tips Ojol</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8;">
+      🛵 Buka setelah warung tutup, mulai <strong style="color:var(--text)">18:00</strong><br>
+      ⏰ Tutup jam <strong style="color:var(--text)">21:30</strong><br>
+      🌧️ Hujan = ongkos <strong style="color:var(--green)">+25%</strong> tapi jalan licin<br>
+      💰 Ongkos <strong style="color:var(--text)">Rp25.000–55.000</strong>/antar + tip<br>
+      ⚡ Cek energi sebelum narik — terlalu capek = tidak bisa ojol<br>
+      🏍️ Ketuk ATAS/BAWAH pindah lajur, TAHAN untuk rem di polisi tidur
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📍</span> Tujuan Penumpang</div>
+    <div style="font-size:13px;line-height:2;">
+      🌾 Sawah Abah Karta<br>
+      🚌 Terminal Kecamatan<br>
+      🏥 Puskesmas<br>
+      🏘️ Rumah Warga (berbagai NPC)
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════
+// STATE
+// ═══════════════════════════════
+const S = {
+  get: (k, d) => { try { const v = localStorage.getItem('wls_'+k); return v !== null ? JSON.parse(v) : d; } catch(e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem('wls_'+k, JSON.stringify(v)); } catch(e) {} }
+};
+
+let energy = S.get('energy', 100);
+let ojolEarnings = S.get('ojol_earn', 0);
+let ojolOrders = S.get('ojol_ord', 0);
+
+const JOBS_PAGI = [
+  { id:'abah', name:'Bantu Panen Abah Karta', time:'Pagi', pay:'~Rp15.000–25.000', icon:'🌾' },
+  { id:'ujang', name:'Angkut Material Mang Ujang', time:'Pagi', pay:'~Rp15.000–25.000', icon:'🧱' },
+  { id:'sunlight', name:'Cuci Piring Masjid (Sunlight)', time:'Pagi', pay:'~Rp15.000–25.000', icon:'🍽️' },
+  { id:'rinso', name:'Kucek Baju (Rinso)', time:'Pagi', pay:'~Rp15.000–25.000', icon:'👕' },
+  { id:'molto', name:'Bantu Laundry (Molto)', time:'Pagi', pay:'~Rp15.000–25.000', icon:'🧺' },
+  { id:'wipol', name:'Pel Masjid (Wipol)', time:'Pagi', pay:'~Rp15.000–25.000', icon:'🧹' },
+];
+
+const JOBS_MALAM = [
+  { id:'asep', name:'Antar Pesanan Kang Asep', time:'19:00–21:30', pay:'~Rp20.000–35.000', icon:'📦' },
+  { id:'fadil', name:'Bersih-Bersih Masjid (Kang Fadil)', time:'19:00–21:30', pay:'~Rp20.000–35.000', icon:'🕌' },
+  { id:'giska', name:'Packing Pesanan Mba Giska', time:'19:00–21:30', pay:'~Rp20.000–35.000', icon:'📫' },
+];
+
+const JOBS_JUMAT = [
+  { id:'rengginang', name:'Goreng Rengginang (Nenek Sumi)', time:'10:00–12:00', pay:'Normal (1x)', icon:'🍘', before:'Jumatan' },
+  { id:'naskotak', name:'Siapkan Nasi Kotak (Haji Doni)', time:'13:00–16:00', pay:'1.25x upah', icon:'🍱', bonus:true },
+  { id:'sembako', name:'Bagi Sembako (Pak RT)', time:'16:00–17:00', pay:'1.5x upah', icon:'🛒', bonus:true, bestPay:true },
+];
+
+const TREES = [
+  { id:'jambu',   name:'Jambu Air',   emoji:'🍈', buah:8,  days:2, price:500 },
+  { id:'mangga',  name:'Mangga',      emoji:'🥭', buah:5,  days:4, price:1000 },
+  { id:'kelapa',  name:'Kelapa',      emoji:'🥥', buah:5,  days:4, price:1500 },
+  { id:'alpukat', name:'Alpukat',     emoji:'🥑', buah:4,  days:5, price:2000 },
+];
+
+// ═══════════════════════════════
+// CLOCK & HELPERS
+// ═══════════════════════════════
+function fmt(n) { return String(n).padStart(2,'0'); }
+function fmtRp(n) {
+  if (n >= 1000000) return 'Rp' + (n/1000000).toFixed(1) + ' jt';
+  if (n >= 1000) return 'Rp' + Math.round(n/1000) + 'rb';
+  return 'Rp' + n;
+}
+const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+function getNow() {
+  const now = new Date();
+  return { h: now.getHours(), m: now.getMinutes(), s: now.getSeconds(),
+           day: now.getDay(), date: now.getDate(), month: now.getMonth(),
+           full: now };
+}
+
+function timeToH(h, m) { return h + m/60; }
+
+function updateClock() {
+  const t = getNow();
+  document.getElementById('clock').textContent = fmt(t.h)+':'+fmt(t.m);
+  document.getElementById('day-label').textContent = `${DAYS[t.day]}, ${t.date} ${MONTHS[t.month]}`;
+  document.getElementById('day-name').textContent = t.day === 5 ? '🕌 Jumat' : '';
+  updateMancingStatus();
+  updateMusicaTimer();
+  updateHomeAlerts();
+  updatePriorityList();
+  updateOjolStatus();
+  updateJumatBanner();
+}
+
+// ═══════════════════════════════
+// HOME
+// ═══════════════════════════════
+function updateHomeAlerts() {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const alerts = [];
+
+  // Mustika Naga window
+  if (h >= 17.75 && h < 18) {
+    const minLeft = Math.round((18 - h) * 60);
+    alerts.push({ cls:'purple pulse', icon:'🟣', text:`${minLeft} menit lagi! Siapkan — Mustika Naga (Rp250rb) muncul pukul 18:00–20:00. Pancing di air JAUH!` });
+  } else if (h >= 18 && h < 20) {
+    alerts.push({ cls:'purple', icon:'🟣', text:`SEKARANG! Mustika Naga aktif sampai 20:00. Pancing di air JAUH! Jendela tangkap 0.2 detik.` });
+  }
+
+  // Malam kerja
+  if (h >= 18.5 && h < 19) {
+    alerts.push({ cls:'blue', icon:'💼', text:'30 menit lagi kerja malam dibuka (19:00). Selesaikan mancing dulu kalau masih punya energi.' });
+  } else if (h >= 19 && h < 21.5) {
+    alerts.push({ cls:'green', icon:'💼', text:'Kerja malam sedang aktif! (19:00–21:30) — Antar Kang Asep / Bersih Masjid / Packing Mba Giska' });
+  }
+
+  // Jumat specials
+  if (t.day === 5) {
+    if (h >= 9.5 && h < 10) alerts.push({ cls:'yellow', icon:'🍘', text:'30 menit lagi: Goreng Rengginang Nenek Sumi (10:00–12:00)' });
+    if (h >= 10 && h < 12) alerts.push({ cls:'green', icon:'🍘', text:'Jumat: Goreng Rengginang aktif! (10:00–12:00) Sebelum Jumatan.' });
+    if (h >= 12.5 && h < 13) alerts.push({ cls:'yellow', icon:'🍱', text:'30 menit lagi: Nasi Kotak Haji Doni (13:00–16:00) upah 1.25x!' });
+    if (h >= 13 && h < 16) alerts.push({ cls:'green', icon:'🍱', text:'Jumat: Nasi Kotak aktif! (13:00–16:00) Upah 1.25x.' });
+    if (h >= 15.5 && h < 16) alerts.push({ cls:'yellow', icon:'🛒', text:'Segera! Bagi Sembako Pak RT mulai jam 16:00 — UPAH 1.5x, paling tinggi!' });
+    if (h >= 16 && h < 17) alerts.push({ cls:'green', icon:'🛒', text:'Jumat: Bagi Sembako aktif! (16:00–17:00) UPAH 1.5x — paling menguntungkan!' });
+  }
+
+  // Energy warning
+  if (energy < 20) alerts.push({ cls:'red', icon:'⚡', text:`Energi tinggal ${energy}% — istirahat atau makan sebelum mancing/kerja malam.` });
+
+  // Ojol opening
+  if (h >= 17.5 && h < 18) alerts.push({ cls:'blue', icon:'🛵', text:'Ojol buka jam 18:00 setelah warung tutup. Siapkan!' });
+
+  // Kebun ready
+  const readyTrees = TREES.filter(tr => {
+    const harv = S.get('tree_'+tr.id, null);
+    if (!harv) return true;
+    return getDaysLeft(harv, tr.days) <= 0;
+  });
+  if (readyTrees.length > 0) {
+    alerts.push({ cls:'green', icon:'🌳', text:`${readyTrees.map(t=>t.emoji+' '+t.name).join(', ')} siap dipetik!` });
+  }
+
+  const el = document.getElementById('home-alerts');
+  if (alerts.length === 0) {
+    el.innerHTML = `<div class="alert blue"><div class="alert-icon">✅</div><div>Semua santai. Pantau terus untuk alert waktu penting.</div></div>`;
+  } else {
+    el.innerHTML = alerts.map(a =>
+      `<div class="alert ${a.cls}" style="margin-bottom:6px"><div class="alert-icon">${a.icon}</div><div>${a.text}</div></div>`
+    ).join('');
+  }
+}
+
+function updatePriorityList() {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const items = [];
+
+  if (h >= 5 && h < 22) {
+    const throwsLeft = Math.floor(energy / 5);
+    const isMustikaWindow = h >= 18 && h < 20;
+    items.push({
+      icon: isMustikaWindow ? '🟣' : '🎣',
+      text: isMustikaWindow ? `Mancing Mustika Naga di air JAUH (${throwsLeft} lemparan tersisa)` : `Mancing sawah (${throwsLeft} lemparan, est. ${fmtRp(throwsLeft * 1885)})`,
+      urgent: isMustikaWindow
+    });
+  }
+
+  const readyTrees = TREES.filter(tr => {
+    const harv = S.get('tree_'+tr.id, null);
+    return !harv || getDaysLeft(harv, tr.days) <= 0;
+  });
+  if (readyTrees.length) {
+    items.push({ icon:'🌳', text:`Petik: ${readyTrees.map(t=>t.emoji+t.name).join(', ')} (gratis energi)`, urgent: false });
+  }
+
+  if (t.day === 5) {
+    if (h >= 10 && h < 12) items.push({ icon:'🍘', text:'Goreng Rengginang Nenek Sumi (sampai 12:00)', urgent: true });
+    if (h >= 13 && h < 16) items.push({ icon:'🍱', text:'Nasi Kotak Haji Doni — 1.25x upah (sampai 16:00)', urgent: true });
+    if (h >= 16 && h < 17) items.push({ icon:'🛒', text:'Bagi Sembako Pak RT — 1.5x upah! (sampai 17:00)', urgent: true });
+  }
+
+  if (h >= 19 && h < 21.5) {
+    items.push({ icon:'💼', text:'Kerja malam tersedia sampai 21:30', urgent: false });
+  }
+  if (h >= 18 && h < 21.5) {
+    items.push({ icon:'🛵', text:'Ojol aktif — ambil order di OjekKampung', urgent: false });
+  }
+
+  const el = document.getElementById('priority-list');
+  if (!items.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:13px;">Tidak ada aktivitas prioritas saat ini.</div>`;
+  } else {
+    el.innerHTML = items.map((item, i) =>
+      `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;${i < items.length-1 ? 'border-bottom:1px solid var(--border)' : ''}">
+        <span style="font-size:18px;flex-shrink:0">${item.icon}</span>
+        <span style="font-size:13px;${item.urgent ? 'color:var(--yellow);font-weight:600' : ''}">${item.text}</span>
+        ${item.urgent ? '<span style="font-size:10px;padding:2px 6px;background:#78350f55;color:var(--yellow);border-radius:4px;flex-shrink:0">SEKARANG</span>' : ''}
+      </div>`
+    ).join('');
+  }
+}
+
+function updateIncomeSummary() {
+  const throwsLeft = Math.floor(energy / 5);
+  const fishEst = throwsLeft * 1885;
+
+  const readyTrees = TREES.filter(tr => {
+    const harv = S.get('tree_'+tr.id, null);
+    return !harv || getDaysLeft(harv, tr.days) <= 0;
+  });
+  const fruitEst = readyTrees.reduce((s, tr) => s + tr.buah * tr.price, 0);
+
+  const jobsDone = [...JOBS_PAGI, ...JOBS_MALAM].filter(j => S.get('job_'+j.id, false)).length;
+  const jobsEst = jobsDone * 20000;
+
+  const ojolEst = ojolEarnings;
+  const total = fishEst + fruitEst + jobsEst + ojolEst;
+
+  document.getElementById('income-summary').innerHTML = `
+    <div class="income-row"><span class="income-src">🎣 Mancing (${throwsLeft} lempar tersisa)</span><span class="income-val">${fmtRp(fishEst)}</span></div>
+    <div class="income-row"><span class="income-src">🌳 Kebun (${readyTrees.length} pohon siap)</span><span class="income-val">${fmtRp(fruitEst)}</span></div>
+    <div class="income-row"><span class="income-src">💼 Kerja sampingan (${jobsDone} selesai)</span><span class="income-val">${fmtRp(jobsEst)}</span></div>
+    <div class="income-row"><span class="income-src">🛵 Ojol malam ini</span><span class="income-val">${fmtRp(ojolEst)}</span></div>
+    <div class="income-total"><span class="lbl">Total Estimasi</span><span class="val">${fmtRp(total)}</span></div>
+  `;
+}
+
+// ═══════════════════════════════
+// MANCING
+// ═══════════════════════════════
+function updateEnergyUI() {
+  const pct = Math.max(0, Math.min(100, energy));
+  document.getElementById('energy-pct').textContent = pct + '%';
+  document.getElementById('throws-left').textContent = Math.floor(pct / 5);
+  const bar = document.getElementById('energy-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'bar-fill ' + (pct > 50 ? 'bar-green' : pct > 25 ? 'bar-yellow' : 'bar-red');
+  updateThrowEstimate();
+  updateIncomeSummary();
+}
+
+function throwFish() {
+  if (energy < 5) { alert('Energi tidak cukup! Makan dulu atau istirahat.'); return; }
+  energy = Math.max(0, energy - 5);
+  S.set('energy', energy);
+  updateEnergyUI();
+}
+
+function restoreEnergy(amount) {
+  energy = Math.min(100, energy + amount);
+  S.set('energy', energy);
+  updateEnergyUI();
+}
+
+function resetEnergy() {
+  energy = 100;
+  S.set('energy', energy);
+  updateEnergyUI();
+}
+
+function updateThrowEstimate() {
+  const throws = parseInt(document.getElementById('throws-est').value) || 0;
+  const est = throws * 1885;
+  const energyNeeded = throws * 5;
+  document.getElementById('est-income').textContent = fmtRp(est);
+  document.getElementById('est-energy').textContent = `Butuh ${energyNeeded}% energi · Tersisa ${Math.floor(energy/5)} lempar`;
+}
+
+function updateMancingStatus() {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const el = document.getElementById('mancing-status-alert');
+  const fishEl = document.getElementById('fish-time-info');
+
+  if (h < 5 || h >= 22) {
+    el.innerHTML = `<div class="alert red" style="margin-bottom:8px"><div class="alert-icon">🚫</div><div>Mancing tutup. Buka lagi jam 05:00.</div></div>`;
+    fishEl.innerHTML = '';
+  } else if (h >= 18 && h < 20) {
+    el.innerHTML = `<div class="alert purple pulse" style="margin-bottom:8px"><div class="alert-icon">🟣</div><div><strong>MUSTIKA NAGA AKTIF!</strong> Pancing di air JAUH sekarang! Jendela tangkap hanya 0.2 detik.</div></div>`;
+    fishEl.innerHTML = `<div class="alert purple" style="font-size:12px;padding:8px 10px"><div class="alert-icon">⚠️</div><div>Waktu khusus: Lempar ke <strong>air PALING JAUH</strong> untuk chance Mustika Naga (Rp250.000)!</div></div>`;
+  } else {
+    el.innerHTML = `<div class="alert green" style="margin-bottom:8px"><div class="alert-icon">🎣</div><div>Mancing aktif. Jam mancing: 05:00–22:00.</div></div>`;
+    if (h >= 17 && h < 18) {
+      fishEl.innerHTML = `<div class="alert yellow" style="font-size:12px;padding:8px 10px"><div class="alert-icon">⏳</div><div>Mustika Naga muncul ${Math.round((18-h)*60)} menit lagi!</div></div>`;
+    } else {
+      fishEl.innerHTML = '';
+    }
+  }
+}
+
+function updateMusicaTimer() {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const el = document.getElementById('mustika-timer-box');
+  if (!el) return;
+
+  if (h >= 18 && h < 20) {
+    const endSec = (20 * 3600) - (t.h * 3600 + t.m * 60 + t.s);
+    const mm = Math.floor(endSec / 60);
+    const ss = endSec % 60;
+    el.innerHTML = `<div class="alert purple"><div class="alert-icon">🟣</div><div><strong>AKTIF!</strong> Sisa waktu: <strong id="mustika-countdown">${fmt(mm)}:${fmt(ss)}</strong><br><span style="font-size:12px">Lempar ke air PALING JAUH • Jendela 0.2 detik • Max 1/hari</span></div></div>`;
+  } else if (h < 18) {
+    const startSec = (18 * 3600) - (t.h * 3600 + t.m * 60 + t.s);
+    if (startSec < 0) return;
+    const hh = Math.floor(startSec / 3600);
+    const mm = Math.floor((startSec % 3600) / 60);
+    const ss = startSec % 60;
+    const countdown = hh > 0 ? `${hh}j ${fmt(mm)}m` : `${fmt(mm)}:${fmt(ss)}`;
+    el.innerHTML = `<div class="alert blue"><div class="alert-icon">⏳</div><div>Mustika Naga muncul dalam: <strong>${countdown}</strong></div></div>`;
+  } else {
+    el.innerHTML = `<div class="alert muted" style="background:var(--border);border:none;color:var(--muted)"><div class="alert-icon">😴</div><div>Mustika Naga sudah lewat untuk hari ini.</div></div>`;
+  }
+}
+
+// ═══════════════════════════════
+// KEBUN
+// ═══════════════════════════════
+function getDaysLeft(harvestDate, growDays) {
+  if (!harvestDate) return 0;
+  const now = new Date().getTime();
+  const harv = new Date(harvestDate).getTime();
+  const readyAt = harv + (growDays * 24 * 3600 * 1000);
+  const diff = readyAt - now;
+  return Math.ceil(diff / (24 * 3600 * 1000));
+}
+
+function renderTrees() {
+  const el = document.getElementById('tree-list');
+  el.innerHTML = TREES.map(tr => {
+    const harv = S.get('tree_'+tr.id, null);
+    const daysLeft = harv ? getDaysLeft(harv, tr.days) : 0;
+    const ready = daysLeft <= 0;
+    const totalValue = tr.buah * tr.price;
+    const statusText = ready
+      ? `✅ Siap dipetik! ${tr.buah} buah · ${fmtRp(totalValue)}`
+      : `⏳ ${daysLeft} hari lagi · Tumbuh tiap ${tr.days} hari`;
+    const badge = ready
+      ? `<span class="badge badge-green">SIAP!</span>`
+      : `<span class="badge badge-yellow">${daysLeft}h</span>`;
+
+    return `
+      <div class="tree-item">
+        <div class="tree-emoji">${tr.emoji}</div>
+        <div class="tree-info">
+          <div class="tree-name">${tr.name}</div>
+          <div class="tree-status" style="color:${ready ? 'var(--green)' : 'var(--muted)'}">${statusText}</div>
+        </div>
+        <div class="tree-action">
+          ${ready
+            ? `<button class="btn btn-green" style="padding:6px 12px;font-size:12px" onclick="harvestTree('${tr.id}')">Petik</button>`
+            : badge
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function harvestTree(id) {
+  S.set('tree_'+id, new Date().toISOString());
+  renderTrees();
+  updateIncomeSummary();
+  updateHomeAlerts();
+  updatePriorityList();
+}
+
+// ═══════════════════════════════
+// KERJA SAMPINGAN
+// ═══════════════════════════════
+function getJobTimeStatus(timeStr) {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  if (timeStr === 'Pagi') {
+    if (h >= 6 && h < 12) return 'active';
+    if (h >= 12) return 'passed';
+    return 'upcoming';
+  }
+  if (timeStr === '19:00–21:30') {
+    if (h >= 19 && h < 21.5) return 'active';
+    if (h >= 21.5) return 'passed';
+    return 'upcoming';
+  }
+  return 'any';
+}
+
+function renderJobs() {
+  const pagiEl = document.getElementById('jobs-pagi');
+  const malamEl = document.getElementById('jobs-malam');
+  const jumatEl = document.getElementById('jobs-jumat');
+
+  pagiEl.innerHTML = JOBS_PAGI.map(j => renderJobItem(j, getJobTimeStatus(j.time))).join('');
+  malamEl.innerHTML = JOBS_MALAM.map(j => renderJobItem(j, getJobTimeStatus(j.time))).join('');
+
+  const isFriday = getNow().day === 5;
+  document.getElementById('jumat-card').style.display = isFriday ? '' : 'none';
+  if (isFriday && jumatEl) {
+    jumatEl.innerHTML = JOBS_JUMAT.map(j => {
+      const st = getJumatTimeStatus(j.time);
+      return `
+        <div class="job-item">
+          <div class="job-check ${S.get('job_'+j.id, false) ? 'done' : ''}" onclick="toggleJob('${j.id}')">
+            ${S.get('job_'+j.id, false) ? '✓' : ''}
+          </div>
+          <div class="job-info">
+            <div class="job-name">${j.icon} ${j.name}</div>
+            <div class="job-meta">${j.time}${j.before ? ' · Sebelum '+j.before : ''}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div class="job-time ${st === 'active' ? 'active-now' : st === 'passed' ? 'passed' : ''}">${j.time}</div>
+            <div style="font-size:12px;font-weight:700;color:${j.bestPay ? 'var(--green)' : j.bonus ? 'var(--yellow)' : 'var(--muted)'};">${j.pay}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+function getJumatTimeStatus(timeStr) {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const ranges = { '10:00–12:00': [10,12], '13:00–16:00': [13,16], '16:00–17:00': [16,17] };
+  const r = ranges[timeStr];
+  if (!r) return 'any';
+  if (h >= r[0] && h < r[1]) return 'active';
+  if (h >= r[1]) return 'passed';
+  return 'upcoming';
+}
+
+function renderJobItem(j, status) {
+  const done = S.get('job_'+j.id, false);
+  return `
+    <div class="job-item">
+      <div class="job-check ${done ? 'done' : ''}" onclick="toggleJob('${j.id}')">
+        ${done ? '✓' : ''}
+      </div>
+      <div class="job-info">
+        <div class="job-name" style="${done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${j.icon} ${j.name}</div>
+        <div class="job-meta">${j.pay}</div>
+      </div>
+      <div class="job-time ${status === 'active' ? 'active-now' : status === 'passed' ? 'passed' : ''}">
+        ${status === 'active' ? '🟢 BUKA' : status === 'passed' ? '🔴 Tutup' : '⏰ Nanti'}
+      </div>
+    </div>`;
+}
+
+function toggleJob(id) {
+  S.set('job_'+id, !S.get('job_'+id, false));
+  renderJobs();
+  updateIncomeSummary();
+}
+
+function resetJobs() {
+  [...JOBS_PAGI, ...JOBS_MALAM, ...JOBS_JUMAT].forEach(j => S.set('job_'+j.id, false));
+  renderJobs();
+  updateIncomeSummary();
+}
+
+function updateJumatBanner() {
+  const t = getNow();
+  const el = document.getElementById('jumat-banner');
+  if (!el) return;
+  if (t.day === 5) {
+    el.innerHTML = `<div class="alert yellow" style="margin-bottom:8px"><div class="alert-icon">🕌</div><div><strong>Hari Jumat!</strong> Ada 3 kerja special: Rengginang (10-12), Nasi Kotak (13-16, 1.25x), Sembako (16-17, 1.5x)</div></div>`;
+  } else {
+    const daysToFri = (5 - t.day + 7) % 7 || 7;
+    el.innerHTML = daysToFri === 1
+      ? `<div class="alert blue" style="margin-bottom:8px"><div class="alert-icon">📅</div><div>Jumat besok — ada kerja special upah 1.5x!</div></div>`
+      : `<div style="display:none"></div>`;
+  }
+}
+
+// ═══════════════════════════════
+// OJOL
+// ═══════════════════════════════
+const OJOL_FARES = [25000, 30000, 35000, 40000, 45000, 50000, 55000];
+const OJOL_TIPS  = [0, 0, 0, 2000, 3000, 5000, 5000, 7000, 10000];
+
+function addOjolOrder(isRain) {
+  const baseFare = OJOL_FARES[Math.floor(Math.random() * OJOL_FARES.length)];
+  const tip = OJOL_TIPS[Math.floor(Math.random() * OJOL_TIPS.length)];
+  const fare = isRain ? Math.round(baseFare * 1.25) : baseFare;
+  ojolEarnings += fare + tip;
+  ojolOrders++;
+  S.set('ojol_earn', ojolEarnings);
+  S.set('ojol_ord', ojolOrders);
+  updateOjolUI();
+  updateIncomeSummary();
+}
+
+function resetOjol() {
+  ojolEarnings = 0;
+  ojolOrders = 0;
+  S.set('ojol_earn', 0);
+  S.set('ojol_ord', 0);
+  updateOjolUI();
+  updateIncomeSummary();
+}
+
+function updateOjolUI() {
+  document.getElementById('ojol-earnings').textContent = fmtRp(ojolEarnings);
+  document.getElementById('ojol-orders').textContent = ojolOrders;
+}
+
+function updateOjolStatus() {
+  const t = getNow();
+  const h = timeToH(t.h, t.m);
+  const el = document.getElementById('ojol-status-alert');
+  if (!el) return;
+  if (h >= 18 && h < 21.5) {
+    el.innerHTML = `<div class="alert green" style="margin-bottom:8px"><div class="alert-icon">🛵</div><div>OjekKampung <strong>BUKA!</strong> Aktif sampai 21:30.</div></div>`;
+  } else if (h >= 17.5 && h < 18) {
+    el.innerHTML = `<div class="alert yellow" style="margin-bottom:8px"><div class="alert-icon">⏳</div><div>Ojol buka ${Math.round((18-h)*60)} menit lagi.</div></div>`;
+  } else {
+    el.innerHTML = `<div class="alert red" style="margin-bottom:8px"><div class="alert-icon">🚫</div><div>Ojol belum/sudah tutup. Buka mulai 18:00.</div></div>`;
+  }
+}
+
+// ═══════════════════════════════
+// OTOMATIS (OCR + Macro)
+// ═══════════════════════════════
+const MACRO_POSITIONS = [
+  { id:'fish_cast',       name:'🎣 Lempar Pancing (tombol cast)' },
+  { id:'fish_tarik',      name:'🎣 Tarik Pancing (tombol tangkap)' },
+  { id:'tree1',           name:'🌳 Pohon 1 (jambu)' },
+  { id:'tree2',           name:'🌳 Pohon 2 (mangga)' },
+  { id:'tree3',           name:'🌳 Pohon 3 (kelapa)' },
+  { id:'tree4',           name:'🌳 Pohon 4 (alpukat)' },
+  { id:'serve',           name:'🏪 Tombol Layani Pelanggan' },
+  { id:'yes',             name:'✅ Tombol YA / Terima' },
+  { id:'no',              name:'❌ Tombol TIDAK / Tolak' },
+];
+
+function updatePermList() {
+  const el = document.getElementById('perm-list');
+  if (!el) return;
+  const hasAndroid = !!window.Android;
+  if (!hasAndroid) {
+    el.innerHTML = `<div class="alert yellow"><div class="alert-icon">⚠️</div><div>Jalan di browser (tidak ada Android bridge). Fitur OCR/overlay hanya jalan di APK.</div></div>`;
+    return;
+  }
+  const overlay = Android.canDrawOverlay();
+  const access = Android.isAccessibilityConnected();
+  const cap = Android.isCaptureReady();
+  el.innerHTML = `
+    <div class="risk-row"><span style="font-size:18px">🪟</span><div style="flex:1"><div style="font-weight:600;font-size:13px">Overlay (floating button)</div><div style="font-size:12px;color:var(--muted)">${overlay ? 'Izin diberikan' : 'Butuh izin'}</div></div><span class="risk-pct" style="color:var(--${overlay?'green':'red'})">${overlay?'✅':'❌'}</span></div>
+    <div class="risk-row"><span style="font-size:18px">♿</span><div style="flex:1"><div style="font-weight:600;font-size:13px">Accessibility (auto-tap)</div><div style="font-size:12px;color:var(--muted)">${access ? 'Service aktif' : 'Belum aktif'}</div></div><span class="risk-pct" style="color:var(--${access?'green':'red'})">${access?'✅':'❌'}</span></div>
+    <div class="risk-row"><span style="font-size:18px">📸</span><div style="flex:1"><div style="font-weight:600;font-size:13px">Screen Capture (OCR)</div><div style="font-size:12px;color:var(--muted)">${cap ? 'Siap' : 'Minta izin saat tangkap pertama'}</div></div><span class="risk-pct" style="color:var(--${cap?'green':'yellow'})">${cap?'✅':'⏳'}</span></div>
+  `;
+}
+
+let _lastOcrText = '';
+function captureNow() {
+  if (!window.Android) { alert('Hanya jalan di APK, tidak di browser.'); return; }
+  document.getElementById('ocr-result').innerHTML = '<div style="color:var(--muted);font-size:12px">⏳ Menunggu izin + OCR...</div>';
+  Android.captureAndOcr('onOcrResult');
+}
+
+window.onOcrResult = function(res) {
+  const el = document.getElementById('ocr-result');
+  if (!res) { el.innerHTML = '<div class="alert red">Hasil kosong</div>'; return; }
+  if (res.error) { el.innerHTML = `<div class="alert red">Error: ${res.error}</div>`; return; }
+  _lastOcrText = res.fullText || '';
+  const blocks = res.blocks || [];
+  el.innerHTML = `
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px">Teks terbaca (${blocks.length} blok):</div>
+    <div style="background:#252835;border-radius:8px;padding:10px;font-size:12px;max-height:200px;overflow:auto;white-space:pre-wrap;font-family:monospace">${escapeHtml(_lastOcrText) || '<em style="color:var(--muted)">(kosong — mungkin game pakai render OpenGL yang sulit dibaca)</em>'}</div>
+    ${blocks.length ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Blok dengan koordinat (klik untuk salin kata kunci):</div><div style="margin-top:4px">${blocks.slice(0,20).map((b,i)=>`<span onclick="useAsKeyword('${escapeAttr(b.text)}')" style="display:inline-block;background:#2a2d3a;padding:3px 8px;border-radius:99px;font-size:11px;margin:2px;cursor:pointer">${escapeHtml(b.text).slice(0,30)}</span>`).join('')}</div>` : ''}
+  `;
+};
+
+function escapeHtml(s) { return (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]); }
+function escapeAttr(s) { return (s||'').replace(/'/g, "\\'").replace(/"/g,'&quot;'); }
+
+function useAsKeyword(text) {
+  const el = document.getElementById('tpl-keywords');
+  el.value = el.value ? el.value + ', ' + text : text;
+  el.focus();
+}
+
+function saveTemplate() {
+  if (!window.Android) { alert('Hanya jalan di APK.'); return; }
+  const label = document.getElementById('tpl-label').value.trim();
+  const kw = document.getElementById('tpl-keywords').value.trim();
+  const act = document.getElementById('tpl-action').value;
+  const note = document.getElementById('tpl-note').value.trim();
+  if (!label || !kw) { alert('Label dan kata kunci wajib diisi.'); return; }
+  Android.addTemplate(label, kw, act, note);
+  document.getElementById('tpl-label').value = '';
+  document.getElementById('tpl-keywords').value = '';
+  document.getElementById('tpl-note').value = '';
+  renderTemplateList();
+}
+
+function renderTemplateList() {
+  if (!window.Android) {
+    document.getElementById('tpl-list').innerHTML = '<div style="color:var(--muted);font-size:12px">(Hanya tampil di APK)</div>';
+    return;
+  }
+  const raw = Android.listTemplates();
+  const list = JSON.parse(raw || '[]');
+  const el = document.getElementById('tpl-list');
+  if (!list.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px">Belum ada template.</div>'; return; }
+  el.innerHTML = list.map((t,i) => `
+    <div class="decision-card decision-green" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700;font-size:13px">${escapeHtml(t.label)}</div>
+        <button class="btn btn-red" style="flex:none;padding:4px 10px;font-size:11px" onclick="deleteTemplate(${i})">🗑</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">Kata kunci: <code>${escapeHtml(t.keywords)}</code></div>
+      <div style="font-size:12px;color:var(--muted)">Aksi: <code>${escapeHtml(t.action)}</code></div>
+      ${t.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">📝 ${escapeHtml(t.note)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function deleteTemplate(idx) {
+  if (!window.Android) return;
+  Android.removeTemplate(idx);
+  renderTemplateList();
+}
+
+function renderMacroPositions() {
+  const el = document.getElementById('macro-pos-list');
+  if (!window.Android) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:12px">(Hanya tampil di APK)</div>';
+    return;
+  }
+  el.innerHTML = MACRO_POSITIONS.map(m => {
+    const pos = Android.getMacroPosition(m.id).split(',').map(Number);
+    const set = pos[0] > 0 || pos[1] > 0;
+    return `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px">${m.name}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="number" id="pos-${m.id}-x" class="input-rp" style="width:70px" placeholder="X" value="${set?Math.round(pos[0]):''}">
+          <input type="number" id="pos-${m.id}-y" class="input-rp" style="width:70px" placeholder="Y" value="${set?Math.round(pos[1]):''}">
+          <button class="btn btn-green" style="flex:1;padding:6px 10px;font-size:12px" onclick="savePos('${m.id}')">💾 Simpan</button>
+          <button class="btn btn-blue" style="flex:none;padding:6px 10px;font-size:12px" onclick="testTap('${m.id}')">🎯 Test</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function savePos(id) {
+  const x = parseFloat(document.getElementById('pos-'+id+'-x').value) || 0;
+  const y = parseFloat(document.getElementById('pos-'+id+'-y').value) || 0;
+  Android.setMacroPosition(id, x, y);
+}
+
+function testTap(id) {
+  const x = parseFloat(document.getElementById('pos-'+id+'-x').value) || 0;
+  const y = parseFloat(document.getElementById('pos-'+id+'-y').value) || 0;
+  if (!x && !y) { alert('Isi koordinat dulu'); return; }
+  Android.runMacroAt(x, y, 1, 500);
+}
+
+function startScanner() {
+  if (!window.Android) { alert('Hanya di APK'); return; }
+  const interval = parseInt(document.getElementById('scan-interval').value) || 3000;
+  // scanner needs capture service; use bootstrap callback to start after projection granted
+  window._scannerBootstrap = function(res) {
+    if (res && res.error) { alert('Error: ' + res.error); return; }
+    Android.startScanner(interval);
+    updateScannerStatus();
+  };
+  Android.startScanner(interval);
+  setTimeout(updateScannerStatus, 1500);
+}
+
+function stopScanner() {
+  if (!window.Android) return;
+  Android.stopScanner();
+  updateScannerStatus();
+}
+
+function updateScannerStatus() {
+  const el = document.getElementById('scanner-status');
+  if (!el) return;
+  if (!window.Android) { el.innerHTML = ''; return; }
+  const running = Android.isScannerRunning();
+  el.innerHTML = running
+    ? `<div class="alert green" style="padding:8px"><div class="alert-icon">🟢</div><div><strong>Scanner aktif</strong> — tangkap + match tiap interval.</div></div>`
+    : `<div class="alert" style="padding:8px;background:#2a2d3a;color:var(--muted)"><div class="alert-icon">⚪</div><div>Scanner berhenti.</div></div>`;
+}
+
+function initOtomatis() {
+  updatePermList();
+  renderTemplateList();
+  renderMacroPositions();
+  updateScannerStatus();
+  setInterval(updateScannerStatus, 5000);
+}
+
+// ═══════════════════════════════
+// WARUNG
+// ═══════════════════════════════
+const HUTANG_TRUST = {
+  'pak_rt':           { label: 'Sangat Dipercaya', cls: 'green',  maxRp: 50000, rec: '✅ Aman kasih hutang' },
+  'giska':            { label: 'Sangat Dipercaya', cls: 'green',  maxRp: 50000, rec: '✅ Aman kasih hutang' },
+  'ibu_rumah_tangga': { label: 'Dipercaya',        cls: 'green',  maxRp: 25000, rec: '✅ Boleh, maksimal Rp25.000' },
+  'nenek':            { label: 'Dipercaya',        cls: 'green',  maxRp: 20000, rec: '✅ Boleh, maksimal Rp20.000' },
+  'kantoran':         { label: 'Cukup Dipercaya',  cls: 'yellow', maxRp: 20000, rec: '⚠️ Hati-hati, max Rp20.000' },
+  'santri':           { label: 'Cukup Dipercaya',  cls: 'yellow', maxRp: 10000, rec: '⚠️ Boleh kecil, max Rp10.000' },
+  'tukang':           { label: 'Hati-hati',        cls: 'yellow', maxRp: 10000, rec: '⚠️ Berisiko, max Rp10.000' },
+  'petani':           { label: 'Hati-hati',        cls: 'yellow', maxRp: 10000, rec: '⚠️ Berisiko, max Rp10.000' },
+  'ojek':             { label: 'Hati-hati',        cls: 'yellow', maxRp: 10000, rec: '⚠️ Berisiko, max Rp10.000' },
+  'pelajar':          { label: 'Berisiko',         cls: 'red',    maxRp: 0,     rec: '❌ Jangan — sering kabur' },
+  'siswi':            { label: 'Berisiko',         cls: 'red',    maxRp: 0,     rec: '❌ Jangan — sering kabur' },
+  'anak':             { label: 'Tidak Boleh',      cls: 'red',    maxRp: 0,     rec: '❌ Tidak boleh — anak kecil' },
+};
+
+let warungUpgrades = S.get('warung_upgrades', { qris: false, cctv: false, genset: false, neo: false });
+let warungDay = S.get('warung_day', 1);
+
+function saveWarungDay() {
+  warungDay = parseInt(document.getElementById('warung-day').value) || 1;
+  S.set('warung_day', warungDay);
+  renderWarung();
+}
+
+function toggleUpgrade(key) {
+  warungUpgrades[key] = !warungUpgrades[key];
+  S.set('warung_upgrades', warungUpgrades);
+  document.getElementById('toggle-'+key).className = 'toggle' + (warungUpgrades[key] ? ' on' : '');
+  renderWarung();
+}
+
+function updateHutangDecision() {
+  const tipe = document.getElementById('hutang-pelanggan').value;
+  const nominal = parseInt(document.getElementById('hutang-nominal').value) || 0;
+  const el = document.getElementById('hutang-result');
+  if (!tipe) { el.innerHTML = ''; return; }
+  const trust = HUTANG_TRUST[tipe];
+  let cls = trust.cls, rec = trust.rec;
+  if (nominal > 0 && trust.maxRp === 0) {
+    rec = '❌ Tidak disarankan sama sekali untuk tipe ini.';
+  } else if (nominal > 0 && nominal > trust.maxRp) {
+    cls = 'red'; rec = `❌ Terlalu besar! Maksimal ${fmtRp(trust.maxRp)} untuk tipe ini.`;
+  } else if (nominal > 0) {
+    if (trust.cls === 'green') rec = `✅ Aman — ${fmtRp(nominal)} masih dalam batas (max ${fmtRp(trust.maxRp)})`;
+    else rec = `⚠️ Boleh — ${fmtRp(nominal)} masih dalam batas (max ${fmtRp(trust.maxRp)})`;
+  }
+  const color = cls === 'green' ? 'var(--green)' : cls === 'yellow' ? 'var(--yellow)' : 'var(--red)';
+  el.innerHTML = `<div class="decision-card decision-${cls}"><div style="font-weight:700;font-size:14px;color:${color};margin-bottom:4px">${rec}</div><div style="font-size:12px;color:var(--muted)">${trust.label} · Maks rekomendasi: ${trust.maxRp > 0 ? fmtRp(trust.maxRp) : 'Tidak disarankan'}</div></div>`;
+}
+
+function renderWarung() {
+  // payment info
+  const hasQris = warungUpgrades.qris;
+  const palsRisk = warungDay >= 8 ? (hasQris ? 1.5 : 5) : 0;
+  const palsCls = palsRisk === 0 ? 'green' : palsRisk <= 2 ? 'yellow' : 'red';
+  const palsColor = palsRisk === 0 ? 'var(--green)' : palsRisk <= 2 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('payment-info').innerHTML = `
+    <div style="margin-bottom:10px"><div style="font-weight:700;font-size:13px;margin-bottom:6px">Metode tersedia:</div>
+      <div class="chip-row">
+        <span class="chip chip-active">💵 Tunai</span>
+        ${hasQris ? '<span class="chip chip-active">🏧 QRIS</span>' : '<span class="chip chip-off">🏧 QRIS (belum)</span>'}
+      </div>
+    </div>
+    <div class="decision-card decision-${palsCls}">
+      <div style="font-weight:700;font-size:13px;color:${palsColor};margin-bottom:3px">💴 Risiko Uang Palsu: ${palsRisk === 0 ? 'Belum ada (hari ke-'+warungDay+'&lt;8)' : palsRisk+'%'}</div>
+      <div style="font-size:12px;color:var(--muted)">${palsRisk === 0 ? 'Uang palsu mulai muncul hari ke-8.' : hasQris ? 'QRIS mengurangi risiko 70%. Anjurkan QRIS untuk transaksi ≥ Rp50.000.' : 'Belum ada QRIS! Risiko 5%. Beli QRIS untuk reduce ke 1,5%.'}</div>
+    </div>
+  `;
+
+  // events
+  const hasCctv = warungUpgrades.cctv;
+  const hasGenset = warungUpgrades.genset;
+  const setoran = warungDay >= 6 ? 20000 : warungDay >= 4 ? 15000 : 10000;
+  const eventsData = [
+    { icon:'😤', title:'Preman Minta Setoran', chance: hasCctv ? '~3,5%' : '~10%', cls: hasCctv ? 'yellow' : 'red',
+      desc: `Bayar ${fmtRp(setoran)} atau tolak (−1 reputasi). ${hasCctv ? 'CCTV aktif, kemunculan berkurang.' : 'Pasang CCTV untuk reduce ke ~3%.'}`,
+      rec: `Rekomendasi: Bayar ${fmtRp(setoran)} kalau reputasi < 50, tolak kalau sudah punya CCTV.` },
+    { icon:'📦', title:'Borongan / Pesanan Banyak', chance:'~13%', cls:'green',
+      desc:'Pesanan banyak untuk acara. Bisa deterjen 20-30 pcs, minuman, dll.',
+      rec:'✅ Terima! +2 reputasi. Pastikan stok cukup.' },
+    { icon:'🫙', title:'Pesanan Arisan', chance:'~8%', cls:'green',
+      desc:'Dikabari pagi, diambil sore. Cemilan + minuman untuk arisan RT.',
+      rec:'✅ Terima! +1 reputasi + 50% chance tip Rp5rb–15rb.' },
+    { icon:'🔌', title:'Mati Listrik', chance:'~10,6%', cls: hasGenset ? 'yellow' : 'red',
+      desc:`90–150 menit game. Kulkas mati, minuman tidak laku. ${hasGenset ? 'Genset aktif!' : 'Genset belum ada.'}`,
+      rec: hasGenset ? '✅ Genset nyala otomatis — minuman tetap dingin.' : '❌ Semua minuman tidak laku. Prioritaskan beli Genset.' },
+    { icon:'👷', title:'Rombongan Kerja Bakti', chance:'~13%', cls:'green',
+      desc:'Bapak-bapak kerja bakti 4–5 jam, bolak-balik beli minum.',
+      rec:'✅ Stock up: air mineral, sachet, kopi susu, teh botol.' },
+    { icon:'📅', title:'Tanggal Muda (Gajian)', chance:'Tgl 25–3', cls:'green',
+      desc:'Gajian pabrik, pelanggan lebih ramai dan belanja lebih banyak.',
+      rec:'✅ Pastikan stok lengkap: beras, telur, minyak, lpg, gula.' },
+  ];
+  document.getElementById('events-list').innerHTML = eventsData.map(ev => {
+    const c = ev.cls === 'green' ? 'var(--green)' : ev.cls === 'yellow' ? 'var(--yellow)' : 'var(--red)';
+    return `<div class="decision-card decision-${ev.cls}" style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:18px">${ev.icon}</span>
+        <span style="font-weight:700;font-size:13px;flex:1">${ev.title}</span>
+        <span style="font-size:11px;color:var(--muted);background:var(--border);padding:2px 7px;border-radius:99px">${ev.chance}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${ev.desc}</div>
+      <div style="font-size:12px;font-weight:600;color:${c}">${ev.rec}</div>
+    </div>`;
+  }).join('');
+
+  // night risks
+  const hasNeo = warungUpgrades.neo;
+  const risks = [
+    { icon:'🦹', label:'Pencurian Malam', pct: hasCctv ? 2 : 8, color: hasCctv ? 'yellow' : 'red',
+      note: hasCctv ? 'CCTV aktif — dikurangi 75%' : 'Beli CCTV untuk reduce 8% → 2%' },
+    { icon:'🐀', label:'Tikus (barang rusak)', pct: hasNeo ? 1.4 : 7, color: hasNeo ? 'yellow' : 'red',
+      note: hasNeo ? 'Neo jaga warung — dikurangi 80%' : 'Neo kucing bisa reduce ke 1,4% (level Tetangga Akrab)' },
+    { icon:'💴', label:'Uang Palsu', pct: warungDay < 8 ? 0 : (hasQris ? 1.5 : 5), color: warungDay < 8 ? 'green' : (hasQris ? 'yellow' : 'red'),
+      note: warungDay < 8 ? 'Belum ada sebelum hari ke-8' : (hasQris ? 'QRIS aktif — dikurangi 70%' : 'Beli QRIS untuk reduce ke 1,5%') },
+  ];
+  document.getElementById('night-risks').innerHTML = risks.map(r =>
+    `<div class="risk-row"><span style="font-size:18px">${r.icon}</span><div style="flex:1"><div style="font-weight:600;font-size:13px">${r.label}</div><div style="font-size:12px;color:var(--muted)">${r.note}</div></div><div class="risk-pct" style="color:var(--${r.color})">${r.pct}%</div></div>`
+  ).join('');
+}
+
+function initWarung() {
+  document.getElementById('warung-day').value = warungDay;
+  ['qris','cctv','genset','neo'].forEach(k => {
+    document.getElementById('toggle-'+k).className = 'toggle' + (warungUpgrades[k] ? ' on' : '');
+  });
+  renderWarung();
+}
+
+// ═══════════════════════════════
+// TABS
+// ═══════════════════════════════
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+initOtomatis();
+initWarung();
+updateEnergyUI();
+renderTrees();
+renderJobs();
+updateOjolUI();
+updateClock();
+updateIncomeSummary();
+
+setInterval(() => {
+  updateClock();
+  renderJobs();
+}, 1000);
+
+// Reset ojol tiap hari baru
+const lastDay = S.get('last_day', -1);
+const curDay = new Date().getDate();
+if (lastDay !== curDay) {
+  S.set('last_day', curDay);
+  if (lastDay !== -1) {
+    ojolEarnings = 0;
+    ojolOrders = 0;
+    S.set('ojol_earn', 0);
+    S.set('ojol_ord', 0);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# APKs (host on GitHub Releases, not in repo)
+*.apk
+*.apk.idsig
+
+# Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+
+# Old manual-build artifacts (superseded by apk-build/app/)
+apk-build/src/
+apk-build/out/
+
+# Keystore
+*.keystore
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
