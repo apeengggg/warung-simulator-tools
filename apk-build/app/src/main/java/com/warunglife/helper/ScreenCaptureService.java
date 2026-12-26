@@ -121,30 +121,32 @@ public class ScreenCaptureService extends Service {
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
-                try (Image img = imageReader.acquireLatestImage()) {
-                    if (img == null) {
-                        cb.onCaptured(null);
-                        return;
-                    }
-                    Image.Plane[] planes = img.getPlanes();
-                    ByteBuffer buf = planes[0].getBuffer();
-                    int pixelStride = planes[0].getPixelStride();
-                    int rowStride = planes[0].getRowStride();
-                    int rowPadding = rowStride - pixelStride * screenW;
-                    Bitmap bmp = Bitmap.createBitmap(
-                            screenW + rowPadding / pixelStride, screenH,
-                            Bitmap.Config.ARGB_8888);
-                    bmp.copyPixelsFromBuffer(buf);
-                    Bitmap out = Bitmap.createBitmap(bmp, 0, 0, screenW, screenH);
-                    bmp.recycle();
-                    cb.onCaptured(out);
-                } catch (Exception e) {
-                    Log.e(TAG, "capture fail", e);
-                    cb.onCaptured(null);
-                }
+                captureInternal(cb);
             }
-        }, 150);
+        }, 20);
     }
+
+    private void captureInternal(final CaptureCallback cb) {
+        try (Image img = imageReader.acquireLatestImage()) {
+            if (img == null) { cb.onCaptured(null); return; }
+            Image.Plane[] planes = img.getPlanes();
+            java.nio.ByteBuffer buf = planes[0].getBuffer();
+            int pixelStride = planes[0].getPixelStride();
+            int rowStride = planes[0].getRowStride();
+            int rowPadding = rowStride - pixelStride * screenW;
+            Bitmap bmp = Bitmap.createBitmap(
+                    screenW + rowPadding / pixelStride, screenH,
+                    Bitmap.Config.ARGB_8888);
+            bmp.copyPixelsFromBuffer(buf);
+            Bitmap out = Bitmap.createBitmap(bmp, 0, 0, screenW, screenH);
+            bmp.recycle();
+            cb.onCaptured(out);
+        } catch (Exception e) {
+            Log.e(TAG, "capture fail", e);
+            cb.onCaptured(null);
+        }
+    }
+
 
     private void cleanupProjection() {
         if (virtualDisplay != null) { virtualDisplay.release(); virtualDisplay = null; }

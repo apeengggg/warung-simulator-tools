@@ -160,6 +160,13 @@
   .risk-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
   .risk-row:last-child { border-bottom: none; }
   .risk-pct { font-weight: 800; font-size: 16px; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Activity grid */
+  .act-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .act-btn { padding: 10px 8px; background: #252835; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.15s; }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.recording { background: #7f1d1d; border-color: #ef4444; color: white; }
+  .act-btn.recording::before { content: "🔴 "; }
 </style>
 </head>
 <body>
@@ -177,6 +184,7 @@
 
 <div class="tabs">
   <div class="tab active" data-tab="home">🏠 Home</div>
+  <div class="tab" data-tab="rekam">📼 Rekam</div>
   <div class="tab" data-tab="otomatis">🤖 Otomatis</div>
   <div class="tab" data-tab="warung">🏪 Warung</div>
   <div class="tab" data-tab="mancing">🎣 Mancing</div>
@@ -200,6 +208,118 @@
   </div>
 </div>
 
+<!-- REKAM (Logger) -->
+<div class="page" id="page-rekam">
+
+  <div class="card">
+    <div class="card-title"><span>📼</span> Status Rekaman</div>
+    <div id="rec-status" style="margin-bottom:8px"></div>
+    <div style="font-size:12px;color:var(--muted)">Tap tombol aktivitas di bawah = <strong>langsung mulai rekam</strong> dengan tag aktivitas itu. Chunk auto rotate tiap 10 menit. File di <code>/sdcard/warung-rec/{tgl}/{aktivitas}/</code></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🏪</span> Warung (Main Activity)</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('jaga_warung')">🧑‍🍳 Jaga Warung</button>
+      <button class="act-btn" onclick="recAct('hutang_decision')">📒 Hutang</button>
+      <button class="act-btn" onclick="recAct('palak_preman')">😤 Palak Preman</button>
+      <button class="act-btn" onclick="recAct('borongan')">📦 Borongan</button>
+      <button class="act-btn" onclick="recAct('arisan')">🫙 Arisan</button>
+      <button class="act-btn" onclick="recAct('uang_palsu')">💴 Uang Palsu</button>
+      <button class="act-btn" onclick="recAct('tutup_warung')">🔒 Tutup Warung</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🎣</span> Side Activities</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('mancing')">🎣 Mancing</button>
+      <button class="act-btn" onclick="recAct('petik_jambu')">🍈 Petik Jambu</button>
+      <button class="act-btn" onclick="recAct('petik_mangga')">🥭 Petik Mangga</button>
+      <button class="act-btn" onclick="recAct('petik_kelapa')">🥥 Petik Kelapa</button>
+      <button class="act-btn" onclick="recAct('petik_alpukat')">🥑 Petik Alpukat</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💼</span> Kerja Sampingan</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('kerja_abah')">🌾 Panen Abah</button>
+      <button class="act-btn" onclick="recAct('kerja_ujang')">🧱 Angkut Material</button>
+      <button class="act-btn" onclick="recAct('kerja_sunlight')">🍽️ Cuci Piring</button>
+      <button class="act-btn" onclick="recAct('kerja_rinso')">👕 Kucek Baju</button>
+      <button class="act-btn" onclick="recAct('kerja_molto')">🧺 Laundry</button>
+      <button class="act-btn" onclick="recAct('kerja_wipol')">🧹 Pel Masjid</button>
+      <button class="act-btn" onclick="recAct('kerja_asep')">📦 Antar Asep</button>
+      <button class="act-btn" onclick="recAct('kerja_fadil')">🕌 Bersih Masjid</button>
+      <button class="act-btn" onclick="recAct('kerja_giska')">📫 Packing Giska</button>
+      <button class="act-btn" onclick="recAct('kerja_rengginang')">🍘 Goreng Rengginang</button>
+      <button class="act-btn" onclick="recAct('kerja_naskotak')">🍱 Nasi Kotak</button>
+      <button class="act-btn" onclick="recAct('kerja_sembako')">🛒 Bagi Sembako</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🛵</span> Ojol (OjekKampung)</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('ojol_normal')">🛵 Ojol Normal</button>
+      <button class="act-btn" onclick="recAct('ojol_hujan')">🌧️ Ojol Hujan</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🛒</span> Belanja Stok</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('belanja_toserba')">🏪 Toserba</button>
+      <button class="act-btn" onclick="recAct('belanja_pasar')">🥬 Pasar</button>
+      <button class="act-btn" onclick="recAct('belanja_online')">📱 Online</button>
+      <button class="act-btn" onclick="recAct('jual_hasil_alam')">💰 Jual Hasil (Bu Ida)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💰</span> Keuangan</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('neobank')">🏦 NeoBank</button>
+      <button class="act-btn" onclick="recAct('dana')">💳 Dana</button>
+      <button class="act-btn" onclick="recAct('dana_paylater')">⏰ Dana Paylater</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📱</span> HP Apps (In-Game)</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('app_wasap')">💬 Wasap</button>
+      <button class="act-btn" onclick="recAct('app_misi')">📋 Misi</button>
+      <button class="act-btn" onclick="recAct('app_tas')">🎒 Tas</button>
+      <button class="act-btn" onclick="recAct('app_harga')">💲 Harga</button>
+      <button class="act-btn" onclick="recAct('app_peta')">🗺️ Peta</button>
+      <button class="act-btn" onclick="recAct('app_buku_hutang')">📒 Buku Hutang</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🎮</span> Lain-lain</div>
+    <div class="act-grid">
+      <button class="act-btn" onclick="recAct('upgrade_warung')">⬆️ Upgrade Warung</button>
+      <button class="act-btn" onclick="recAct('event_cerita')">💬 Event Cerita</button>
+      <button class="act-btn" onclick="recAct('minigame_lain')">🎮 Mini-game Lain</button>
+      <button class="act-btn" onclick="recAct('other')">❓ Other</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>⏹</span> Kontrol</div>
+    <div class="btn-row">
+      <button class="btn btn-red" onclick="stopRec()">⏹ Stop Rekam</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">
+      Tap aktivitas lain = auto-stop yang jalan + start baru. Atau tap "Stop Rekam" manual.
+    </div>
+  </div>
+
+</div>
+
 <!-- OTOMATIS (OCR + Macro) -->
 <div class="page" id="page-otomatis">
 
@@ -220,6 +340,28 @@
     <div class="btn-row">
       <button class="btn btn-green" onclick="if(window.Android)Android.startOverlay()">▶️ Mulai Overlay</button>
       <button class="btn btn-red" onclick="if(window.Android)Android.stopOverlay()">⏹ Stop Overlay</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🎣</span> Auto-Mancing Penuh</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+      Deteksi bulatan (lokasi ikan) + arahkan cast + deteksi tanda seru kuning (!) → tarik otomatis. Perlu Screen Capture aktif (tap "Tangkap OCR" sekali dulu di card bawah).
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span style="font-size:12px;color:var(--muted);align-self:center">Zona:</span>
+      <select id="fish-zone" class="select-custom" style="width:140px;margin:0">
+        <option value="500:Dekat">Dekat (0.5s hold)</option>
+        <option value="2000:Tengah">Tengah (2s hold)</option>
+        <option value="4000:Jauh">Jauh (4s) — Mustika</option>
+      </select>
+      <span style="font-size:12px;color:var(--muted);align-self:center;margin-left:8px">Jumlah:</span>
+      <input id="fish-max" type="number" class="input-rp" style="width:60px" value="20" min="1" max="200">
+    </div>
+    <div id="autofish-status" style="margin-bottom:8px"></div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="startAutoFish()">▶️ Mulai Auto-Mancing</button>
+      <button class="btn btn-red" onclick="stopAutoFish()">⏹ Stop</button>
     </div>
   </div>
 
@@ -1184,12 +1326,94 @@ function updateScannerStatus() {
     : `<div class="alert" style="padding:8px;background:#2a2d3a;color:var(--muted)"><div class="alert-icon">⚪</div><div>Scanner berhenti.</div></div>`;
 }
 
+function startAutoFish() {
+  if (!window.Android) { alert('Hanya di APK'); return; }
+  const zoneVal = document.getElementById('fish-zone').value.split(':');
+  const holdMs = parseInt(zoneVal[0]);
+  const zoneLabel = zoneVal[1];
+  const maxCasts = parseInt(document.getElementById('fish-max').value) || 20;
+  Android.startAutoFish(holdMs, maxCasts, zoneLabel);
+  setTimeout(updateAutoFishStatus, 500);
+}
+function stopAutoFish() {
+  if (!window.Android) return;
+  Android.stopAutoFish();
+  updateAutoFishStatus();
+}
+function updateAutoFishStatus() {
+  const el = document.getElementById('autofish-status');
+  if (!el) return;
+  if (!window.Android) { el.innerHTML = ''; return; }
+  const running = Android.isAutoFishRunning();
+  const casts = Android.autoFishCasts();
+  el.innerHTML = running
+    ? `<div class="alert green" style="padding:8px"><div class="alert-icon">🎣</div><div><strong>Auto-mancing aktif</strong> — sudah ${casts} lempar.</div></div>`
+    : (casts > 0
+        ? `<div class="alert" style="padding:8px;background:#2a2d3a;color:var(--muted)"><div class="alert-icon">⚪</div><div>Berhenti setelah ${casts} lempar.</div></div>`
+        : '');
+}
+
+function recAct(act) {
+  if (!window.Android) { alert('Hanya di APK'); return; }
+  // If currently recording something else, stop first
+  if (Android.isRecording()) {
+    const cur = Android.recordingActivity();
+    if (cur === act) {
+      // Tap same = toggle off
+      Android.stopRecording();
+      setTimeout(updateRecStatus, 500);
+      return;
+    }
+    Android.stopRecording();
+    // Wait briefly for cleanup, then start new
+    setTimeout(() => {
+      Android.startRecording(act);
+      setTimeout(updateRecStatus, 1000);
+    }, 800);
+    return;
+  }
+  Android.startRecording(act);
+  setTimeout(updateRecStatus, 1000);
+}
+
+function stopRec() {
+  if (!window.Android) return;
+  Android.stopRecording();
+  setTimeout(updateRecStatus, 500);
+}
+
+function updateRecStatus() {
+  const el = document.getElementById('rec-status');
+  if (!el) return;
+  if (!window.Android) { el.innerHTML = '<div class="alert yellow">Jalan di browser — fitur rekam hanya di APK.</div>'; return; }
+  const rec = Android.isRecording();
+  const act = Android.recordingActivity();
+  el.innerHTML = rec
+    ? `<div class="alert red" style="padding:8px"><div class="alert-icon">🔴</div><div><strong>Merekam "${act}"</strong> — chunk auto rotate tiap 10 menit.</div></div>`
+    : `<div class="alert" style="padding:8px;background:#2a2d3a;color:var(--muted)"><div class="alert-icon">⚪</div><div>Rekaman tidak aktif. Tap aktivitas untuk mulai.</div></div>`;
+  // Highlight current recording button
+  document.querySelectorAll('.act-btn').forEach(b => b.classList.remove('recording'));
+  if (rec) {
+    document.querySelectorAll('.act-btn').forEach(b => {
+      const txt = b.getAttribute('onclick') || '';
+      if (txt.includes(`recAct('${act}')`)) b.classList.add('recording');
+    });
+  }
+}
+
+function initRekam() {
+  updateRecStatus();
+  setInterval(updateRecStatus, 2000);
+}
+
 function initOtomatis() {
   updatePermList();
   renderTemplateList();
   renderMacroPositions();
   updateScannerStatus();
+  updateAutoFishStatus();
   setInterval(updateScannerStatus, 5000);
+  setInterval(updateAutoFishStatus, 2000);
 }
 
 // ═══════════════════════════════
@@ -1339,6 +1563,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 // ═══════════════════════════════
 // INIT
 // ═══════════════════════════════
+initRekam();
 initOtomatis();
 initWarung();
 updateEnergyUI();

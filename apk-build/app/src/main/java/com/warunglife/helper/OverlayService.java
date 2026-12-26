@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -139,42 +140,215 @@ public class OverlayService extends Service {
         return (int)(v * getResources().getDisplayMetrics().density);
     }
 
+    // Activity list for in-overlay switcher (matches helper.html Rekam tab)
+    private static final String[][] ACTIVITIES = new String[][]{
+        // group name, then {label, id} pairs
+        {"🏪 Warung",
+            "🧑‍🍳 Jaga Warung","jaga_warung",
+            "📒 Hutang","hutang_decision",
+            "😤 Palak Preman","palak_preman",
+            "📦 Borongan","borongan",
+            "🫙 Arisan","arisan",
+            "💴 Uang Palsu","uang_palsu",
+            "🔒 Tutup Warung","tutup_warung"},
+        {"🎣 Side",
+            "🎣 Mancing","mancing",
+            "🍈 Petik Jambu","petik_jambu",
+            "🥭 Petik Mangga","petik_mangga",
+            "🥥 Petik Kelapa","petik_kelapa",
+            "🥑 Petik Alpukat","petik_alpukat"},
+        {"💼 Kerja",
+            "🌾 Panen Abah","kerja_abah",
+            "🧱 Angkut Material","kerja_ujang",
+            "🍽️ Cuci Piring","kerja_sunlight",
+            "👕 Kucek Baju","kerja_rinso",
+            "🧺 Laundry","kerja_molto",
+            "🧹 Pel Masjid","kerja_wipol",
+            "📦 Antar Asep","kerja_asep",
+            "🕌 Bersih Masjid","kerja_fadil",
+            "📫 Packing Giska","kerja_giska",
+            "🍘 Goreng Rengginang","kerja_rengginang",
+            "🍱 Nasi Kotak","kerja_naskotak",
+            "🛒 Bagi Sembako","kerja_sembako"},
+        {"🛵 Ojol",
+            "🛵 Normal","ojol_normal",
+            "🌧️ Hujan","ojol_hujan"},
+        {"🛒 Belanja",
+            "🏪 Toserba","belanja_toserba",
+            "🥬 Pasar","belanja_pasar",
+            "📱 Online","belanja_online",
+            "💰 Jual Bu Ida","jual_hasil_alam"},
+        {"💰 Keuangan",
+            "🏦 NeoBank","neobank",
+            "💳 Dana","dana",
+            "⏰ Dana Paylater","dana_paylater"},
+        {"📱 HP Apps",
+            "💬 Wasap","app_wasap",
+            "📋 Misi","app_misi",
+            "🎒 Tas","app_tas",
+            "💲 Harga","app_harga",
+            "🗺️ Peta","app_peta",
+            "📒 Buku Hutang","app_buku_hutang"},
+        {"🎮 Lain",
+            "⬆️ Upgrade Warung","upgrade_warung",
+            "💬 Event Cerita","event_cerita",
+            "🎮 Mini-game Lain","minigame_lain",
+            "❓ Other","other"},
+    };
+
     private void togglePanel() {
         if (panelOpen) { hidePanel(); return; }
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
+
+        // Outer scrollable container
+        ScrollView scroll = new ScrollView(this);
         GradientDrawable pbg = new GradientDrawable();
         pbg.setColor(Color.parseColor("#ee1a1d27"));
         pbg.setCornerRadius(dp(12));
         pbg.setStroke(2, Color.parseColor("#2a2d3a"));
-        panel.setBackground(pbg);
-        panel.setPadding(dp(10), dp(10), dp(10), dp(10));
+        scroll.setBackground(pbg);
+        scroll.setPadding(dp(10), dp(10), dp(10), dp(10));
 
-        addLabel("🎯 Macro Auto-Tap");
-        addMacroBtn("🎣 Lempar Pancing 20x", "fish_cast");
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(panel);
+
+        // Recording status at top
+        addRecStatusRow();
+
+        // Activity switcher
+        addLabel("📼 Rekam Aktivitas (tap = switch)");
+        for (String[] group : ACTIVITIES) {
+            addSmallLabel(group[0]);
+            for (int i = 1; i < group.length; i += 2) {
+                addActivityBtn(group[i], group[i+1]);
+            }
+        }
+
+        addLabel("🎣 Mancing Macro");
+        addMacroBtn("🎣 Lempar Dekat (0.5s)", "fish_dekat");
+        addMacroBtn("🎣 Lempar Tengah (2s)", "fish_tengah");
+        addMacroBtn("🎣 Lempar Jauh (4s) — Mustika", "fish_jauh");
+        addLabel("🎯 Macro Lain");
         addMacroBtn("🌳 Panen 4 Pohon", "harvest_trees");
         addMacroBtn("🏪 Layani Pelanggan", "serve");
-        addLabel("⚙️ Konfigurasi");
-        addActionBtn("📍 Set Posisi Tap (long-press di layar game)", new Runnable(){
-            @Override public void run(){ startCoordinateCapture(); }
+
+        addLabel("⚙️ Kontrol");
+        addActionBtn("⏹ Stop Rekam", new Runnable(){
+            @Override public void run(){ stopRecorder(); }
         });
         addActionBtn("❌ Tutup Panel", new Runnable(){
             @Override public void run(){ hidePanel(); }
         });
-        addActionBtn("⏹️ Stop Service", new Runnable(){
+        addActionBtn("⏹️ Stop Overlay Service", new Runnable(){
             @Override public void run(){ stopSelf(); }
         });
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                dp(240), WindowManager.LayoutParams.WRAP_CONTENT,
+                dp(260), dp(450),
                 overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = 20;
         lp.y = 280;
-        wm.addView(panel, lp);
+        wm.addView(scroll, lp);
+        panelRoot = scroll;
         panelOpen = true;
+    }
+
+    private View panelRoot;
+    private TextView recStatusView;
+
+    private void addRecStatusRow() {
+        recStatusView = new TextView(this);
+        recStatusView.setTextColor(Color.parseColor("#e8eaf0"));
+        recStatusView.setTextSize(12);
+        recStatusView.setPadding(dp(6), dp(6), dp(6), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#252835"));
+        bg.setCornerRadius(dp(6));
+        recStatusView.setBackground(bg);
+        updateRecStatusView();
+        panel.addView(recStatusView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void updateRecStatusView() {
+        if (recStatusView == null) return;
+        if (RecorderService.instance != null) {
+            recStatusView.setText("🔴 Merekam: " + RecorderService.currentActivity);
+            recStatusView.setTextColor(Color.parseColor("#ef4444"));
+        } else {
+            recStatusView.setText("⚪ Belum rekam. Buka app untuk mulai (butuh izin).");
+            recStatusView.setTextColor(Color.parseColor("#9ca3af"));
+        }
+    }
+
+    private void addSmallLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#9ca3af"));
+        tv.setTextSize(10);
+        tv.setPadding(dp(4), dp(6), dp(4), dp(2));
+        panel.addView(tv);
+    }
+
+    private void addActivityBtn(String label, final String activityId) {
+        final Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(11);
+        b.setAllCaps(false);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        boolean current = RecorderService.instance != null
+                && activityId.equals(RecorderService.currentActivity);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor(current ? "#7f1d1d" : "#252835"));
+        bg.setCornerRadius(dp(6));
+        if (current) bg.setStroke(2, Color.parseColor("#ef4444"));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        lp.setMargins(0, dp(2), 0, 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { switchOrStartRec(activityId); }
+        });
+        panel.addView(b);
+    }
+
+    private void switchOrStartRec(String activityId) {
+        if (RecorderService.instance != null) {
+            Intent i = new Intent(this, RecorderService.class);
+            i.setAction("SWITCH");
+            i.putExtra("activity", activityId);
+            startService(i);
+            // Refresh panel after switch
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable(){
+                @Override public void run(){
+                    updateRecStatusView();
+                    refreshActivityButtons();
+                }
+            }, 500);
+        } else {
+            Toast.makeText(this, "Rekam belum mulai. Buka Warung Helper → Rekam → tap aktivitas (butuh izin).",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void refreshActivityButtons() {
+        // Easiest: rebuild panel
+        hidePanel();
+        togglePanel();
+    }
+
+    private void stopRecorder() {
+        Intent i = new Intent(this, RecorderService.class);
+        i.setAction("STOP");
+        startService(i);
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable(){
+            @Override public void run(){ updateRecStatusView(); }
+        }, 500);
     }
 
     private void addLabel(String text) {
@@ -226,8 +400,13 @@ public class OverlayService extends Service {
     }
 
     private void hidePanel() {
-        if (panel != null && wm != null) {
-            wm.removeView(panel);
+        if (panelRoot != null && wm != null) {
+            try { wm.removeView(panelRoot); } catch (Exception ignored) {}
+            panelRoot = null;
+            panel = null;
+            panelOpen = false;
+        } else if (panel != null && wm != null) {
+            try { wm.removeView(panel); } catch (Exception ignored) {}
             panel = null;
             panelOpen = false;
         }
@@ -236,6 +415,16 @@ public class OverlayService extends Service {
     private void runMacro(String id) {
         if (AutoTapService.instance == null) {
             toast("AccessibilityService belum aktif! Aktifkan dulu di Settings.");
+            return;
+        }
+        // Fishing hold-cast uses fish_cast position with different hold durations
+        if ("fish_dekat".equals(id) || "fish_tengah".equals(id) || "fish_jauh".equals(id)) {
+            float fx = prefs.getFloat("fish_cast_x", 1400);
+            float fy = prefs.getFloat("fish_cast_y", 850);
+            long hold = "fish_jauh".equals(id) ? 4000 : "fish_tengah".equals(id) ? 2000 : 500;
+            String zone = "fish_jauh".equals(id) ? "Jauh (Mustika)" : "fish_tengah".equals(id) ? "Tengah" : "Dekat";
+            AutoTapService.instance.holdAt(fx, fy, hold);
+            toast("🎣 Lempar " + zone + " (" + (hold/1000.0) + "s hold)");
             return;
         }
         float x = prefs.getFloat(id + "_x", 0);

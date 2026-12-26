@@ -21,5 +21,10 @@ apk-build/out/
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs & test artifacts
 *.log
+logs/
+screen*.png
+current*.png
+cast*.png
+game*.png

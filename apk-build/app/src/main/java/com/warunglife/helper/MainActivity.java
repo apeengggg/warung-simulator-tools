@@ -26,9 +26,11 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final int REQ_PROJECTION = 1001;
+    private static final int REQ_RECORDER = 1002;
     private WebView webView;
     private TrainingStore store;
     private String pendingCaptureCallback;
+    private String pendingRecorderActivity;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,6 +77,15 @@ public class MainActivity extends Activity {
                     @Override public void run() { doCaptureAndOcr(cb); }
                 }, 800);
             }
+        } else if (requestCode == REQ_RECORDER && resultCode == Activity.RESULT_OK && data != null
+                   && pendingRecorderActivity != null) {
+            Intent svc = new Intent(this, RecorderService.class);
+            svc.putExtra("resultCode", resultCode);
+            svc.putExtra("data", data);
+            svc.putExtra("activity", pendingRecorderActivity);
+            startForegroundService(svc);
+            Toast.makeText(this, "📼 Rekam " + pendingRecorderActivity + " mulai", Toast.LENGTH_SHORT).show();
+            pendingRecorderActivity = null;
         }
     }
 
@@ -241,6 +252,74 @@ public class MainActivity extends Activity {
         public boolean isScannerRunning() {
             return ScreenCaptureService.instance != null
                     && ScreenCaptureService.instance.isScanning();
+        }
+
+        @JavascriptInterface
+        public void holdAt(float x, float y, long durationMs) {
+            if (AutoTapService.instance == null) return;
+            AutoTapService.instance.holdAt(x, y, durationMs);
+        }
+
+        @JavascriptInterface
+        public void fishCast(float aimX, float aimY, long holdMs,
+                             long waitMs, float catchX, float catchY) {
+            if (AutoTapService.instance == null) return;
+            AutoTapService.instance.fishCastSequence(aimX, aimY, holdMs, waitMs, catchX, catchY);
+        }
+
+        @JavascriptInterface
+        public void swipe(float x1, float y1, float x2, float y2, long durationMs) {
+            if (AutoTapService.instance == null) return;
+            AutoTapService.instance.swipe(x1, y1, x2, y2, durationMs);
+        }
+
+        @JavascriptInterface
+        public void startAutoFish(long holdMs, int maxCasts, String zoneLabel) {
+            AutoFishLoop.start(holdMs, maxCasts, zoneLabel);
+        }
+
+        @JavascriptInterface
+        public void stopAutoFish() {
+            AutoFishLoop.stop();
+        }
+
+        @JavascriptInterface
+        public boolean isAutoFishRunning() {
+            return AutoFishLoop.isRunning();
+        }
+
+        @JavascriptInterface
+        public int autoFishCasts() {
+            return AutoFishLoop.getCastsDone();
+        }
+
+        @JavascriptInterface
+        public void startRecording(String activity) {
+            if (RecorderService.instance != null) {
+                Toast.makeText(MainActivity.this, "Rekaman masih jalan — stop dulu", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            pendingRecorderActivity = activity;
+            MediaProjectionManager mgr = (MediaProjectionManager)
+                    getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(mgr.createScreenCaptureIntent(), REQ_RECORDER);
+        }
+
+        @JavascriptInterface
+        public void stopRecording() {
+            Intent svc = new Intent(MainActivity.this, RecorderService.class);
+            svc.setAction("STOP");
+            startService(svc);
+        }
+
+        @JavascriptInterface
+        public boolean isRecording() {
+            return RecorderService.instance != null;
+        }
+
+        @JavascriptInterface
+        public String recordingActivity() {
+            return RecorderService.currentActivity == null ? "" : RecorderService.currentActivity;
         }
     }
 }
